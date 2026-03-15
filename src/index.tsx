@@ -702,12 +702,16 @@ app.get('/cadastro-cliente', (c) => {
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">CNPJ *</label>
                         <input 
-                            type="text" 
+                            type="hidden" 
                             id="cnpj" 
                             name="cnpj" 
                             required
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                        <input 
+                            type="text" 
+                            id="cnpj-display" 
                             readonly
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-50"
                         />
                     </div>
                     <div>
@@ -941,6 +945,7 @@ app.get('/cadastro-cliente', (c) => {
                 
                 // Preencher formulário com dados do CNPJ
                 document.getElementById('cnpj').value = data.cnpj;
+                document.getElementById('cnpj-display').value = data.cnpj;
                 document.getElementById('razao_social').value = data.razao_social || '';
                 document.getElementById('nome_fantasia').value = data.nome_fantasia || '';
                 document.getElementById('email').value = data.email || '';
@@ -975,6 +980,17 @@ app.get('/cadastro-cliente', (c) => {
             const formData = new FormData(e.target);
             const cliente = Object.fromEntries(formData.entries());
             
+            // Validar campos obrigatórios
+            if (!cliente.cnpj) {
+                alert('Por favor, busque um CNPJ válido antes de salvar');
+                return;
+            }
+            
+            if (!cliente.razao_social) {
+                alert('Por favor, preencha a razão social');
+                return;
+            }
+            
             // Converter capital social para número
             if (cliente.capital_social) {
                 cliente.capital_social = parseFloat(cliente.capital_social.replace(/[^0-9,]/g, '').replace(',', '.'));
@@ -994,6 +1010,8 @@ app.get('/cadastro-cliente', (c) => {
                 if (response.ok) {
                     alert('Cliente cadastrado com sucesso!');
                     window.location.href = '/clientes';
+                } else if (response.status === 409) {
+                    alert('Cliente já cadastrado!');
                 } else {
                     alert('Erro: ' + (result.error || 'Erro ao cadastrar cliente'));
                 }
@@ -1129,14 +1147,21 @@ app.get('/api/clientes/:id', async (c) => {
 
 // API para criar cliente
 app.post('/api/clientes', async (c) => {
-  const cliente = await c.req.json()
-  
-  // Validar CNPJ
-  if (!cliente.cnpj || cliente.cnpj.replace(/\D/g, '').length !== 14) {
-    return c.json({ error: 'CNPJ inválido' }, 400)
-  }
-  
   try {
+    const cliente = await c.req.json()
+    console.log('Dados recebidos:', cliente)
+    
+    // Validar CNPJ
+    if (!cliente.cnpj || cliente.cnpj.replace(/\D/g, '').length !== 14) {
+      return c.json({ error: 'CNPJ inválido' }, 400)
+    }
+    
+    // Verificar se CNPJ já existe
+    const existingClient = await c.env.DB.prepare('SELECT id FROM clientes WHERE cnpj = ?').bind(cliente.cnpj).first()
+    if (existingClient) {
+      return c.json({ error: 'Cliente já cadastrado' }, 409)
+    }
+    
     const result = await c.env.DB.prepare(`
       INSERT INTO clientes (
         cnpj, razao_social, nome_fantasia, email, telefone, cep, logradouro, 
@@ -1145,23 +1170,23 @@ app.post('/api/clientes', async (c) => {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
       cliente.cnpj,
-      cliente.razao_social,
-      cliente.nome_fantasia,
-      cliente.email,
-      cliente.telefone,
-      cliente.cep,
-      cliente.logradouro,
-      cliente.numero,
-      cliente.complemento,
-      cliente.bairro,
-      cliente.cidade,
-      cliente.uf,
-      cliente.situacao_cadastral,
-      cliente.data_abertura,
-      cliente.natureza_juridica,
-      cliente.atividade_principal,
-      cliente.porte,
-      cliente.capital_social
+      cliente.razao_social || cliente.nome_fantasia || 'RAZÃO SOCIAL NÃO INFORMADA',
+      cliente.nome_fantasia || null,
+      cliente.email || null,
+      cliente.telefone || null,
+      cliente.cep || null,
+      cliente.logradouro || null,
+      cliente.numero || null,
+      cliente.complemento || null,
+      cliente.bairro || null,
+      cliente.cidade || null,
+      cliente.uf || null,
+      cliente.situacao_cadastral || null,
+      cliente.data_abertura || null,
+      cliente.natureza_juridica || null,
+      cliente.atividade_principal || null,
+      cliente.porte || null,
+      cliente.capital_social || null
     ).run()
 
     return c.json({ 
@@ -1170,8 +1195,8 @@ app.post('/api/clientes', async (c) => {
       message: 'Cliente cadastrado com sucesso'
     })
   } catch (error) {
-    console.error('Erro ao criar cliente:', error)
-    return c.json({ error: 'Erro ao cadastrar cliente' }, 500)
+    console.error('Erro detalhado ao criar cliente:', error)
+    return c.json({ error: 'Erro ao cadastrar cliente: ' + error.message }, 500)
   }
 })
 
