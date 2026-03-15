@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S&S Serviços - Assistência Técnica</title>
+    <meta name="description" content="App para gestão de assistência técnica em sistemas tintométricos">
+    <meta name="theme-color" content="#1e40af">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="S&S Serviços">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+    
+    <!-- Icons -->
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Custom Styles -->
+    <link href="/static/style.css" rel="stylesheet">
+    
+    <!-- PWA Install Prompt -->
+    <script>
+        // Detectar se é iOS
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        
+        if (isIOS) {
+            // Adicionar instruções para iOS
+            window.addEventListener('load', () => {
+                const iosPrompt = document.createElement('div');
+                iosPrompt.id = 'iosInstallPrompt';
+                iosPrompt.className = 'ios-install-prompt';
+                iosPrompt.innerHTML = `
+                    <div class="ios-prompt-content">
+                        <p>Para instalar este app no seu iPhone:</p>
+                        <ol>
+                            <li>1. Toque no botão Compartilhar <i class="fas fa-share-alt"></i></li>
+                            <li>2. Selecione "Adicionar à Tela de Início"</li>
+                            <li>3. Toque em "Adicionar"</li>
+                        </ol>
+                        <button onclick="this.parentElement.parentElement.style.display='none'" class="ios-close-btn">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `;
+                document.body.appendChild(iosPrompt);
+            });
+        }
+    </script>
+</head>
+<body class="bg-gray-100">
+    <div id="root"></div>
+    
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+    <script src="/static/app.js"></script>
+</body>
+</html>
